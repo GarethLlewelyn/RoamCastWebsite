@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roamcast — Audio that follows.</title>
+    <meta name="description" content="The intelligent audio infrastructure layer that turns scattered microphones into a single, seamless voice network for any space.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,300&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0b0b14;
+            --bg-secondary: #10101c;
+            --bg-surface: #161626;
+            --bg-surface-hover: #1c1c30;
+            --accent: #00d4aa;
+            --accent-dim: rgba(0, 212, 170, 0.12);
+            --accent-glow: rgba(0, 212, 170, 0.06);
+            --text-primary: #e2e2ec;
+            --text-secondary: #7a7a94;
+            --text-tertiary: #4a4a62;
+            --border: #1e1e32;
+            --border-light: #2a2a40;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.7;
+            font-weight: 400;
+            overflow-x: hidden;
+        }
+
+        ::selection {
+            background: var(--accent);
+            color: var(--bg-primary);
+        }
+
+        /* ————— NAV ————— */
+
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            padding: 0 clamp(24px, 4vw, 64px);
+            height: 72px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(11, 11, 20, 0.8);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border-bottom: 1px solid transparent;
+            transition: border-color 0.4s ease;
+        }
+
+        nav.scrolled {
+            border-bottom-color: var(--border);
+        }
+
+        .nav-wordmark {
+            font-size: 18px;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-wordmark svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 36px;
+        }
+
+        .nav-links a {
+            font-size: 14px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: color 0.25s ease;
+            font-weight: 400;
+        }
+
+        .nav-links a:hover {
+            color: var(--text-primary);
+        }
+
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 24px;
+            background: var(--accent);
+            color: var(--bg-primary);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.25s ease;
+            letter-spacing: -0.01em;
+        }
+
+        .btn-primary:hover {
+            background: #00e8bb;
+            transform: translateY(-1px);
+            box-shadow: 0 8px 32px rgba(0, 212, 170, 0.25);
+        }
+
+        .btn-secondary {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 24px;
+            background: transparent;
+            color: var(--text-primary);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            border: 1px solid var(--border-light);
+            border-radius: 8px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.25s ease;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--text-tertiary);
+            background: var(--bg-surface);
+        }
+
+        /* ————— HERO ————— */
+
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 120px clamp(24px, 6vw, 80px) 80px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-bg {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .hero-ring {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            opacity: 0;
+            animation: ringExpand 4s ease-out forwards;
+        }
+
+        .hero-ring:nth-child(1) {
+            width: 300px; height: 300px;
+            animation-delay: 0.2s;
+        }
+        .hero-ring:nth-child(2) {
+            width: 520px; height: 520px;
+            animation-delay: 0.5s;
+        }
+        .hero-ring:nth-child(3) {
+            width: 740px; height: 740px;
+            animation-delay: 0.8s;
+        }
+        .hero-ring:nth-child(4) {
+            width: 960px; height: 960px;
+            animation-delay: 1.1s;
+        }
+        .hero-ring:nth-child(5) {
+            width: 1180px; height: 1180px;
+            animation-delay: 1.4s;
+        }
+
+        @keyframes ringExpand {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.85); }
+            40% { opacity: 0.4; }
+            100% { opacity: 0.15; transform: translate(-50%, -50%) scale(1); }
+        }
+
+        .hero-pulse {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 4px;
+            height: 4px;
+            background: var(--accent);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 40px 8px rgba(0, 212, 170, 0.3);
+            animation: corePulse 3s ease-in-out infinite;
+        }
+
+        @keyframes corePulse {
+            0%, 100% { box-shadow: 0 0 40px 8px rgba(0, 212, 170, 0.2); }
+            50% { box-shadow: 0 0 60px 16px rgba(0, 212, 170, 0.35); }
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 2;
+            max-width: 800px;
+        }
+
+        .hero-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            font-weight: 400;
+            color: var(--accent);
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            margin-bottom: 32px;
+            opacity: 0;
+            animation: fadeUp 0.8s ease forwards 0.6s;
+        }
+
+        .hero-title {
+            font-size: clamp(48px, 8vw, 96px);
+            font-weight: 700;
+            letter-spacing: -0.04em;
+            line-height: 1.0;
+            margin-bottom: 28px;
+            opacity: 0;
+            animation: fadeUp 0.8s ease forwards 0.8s;
+        }
+
+        .hero-title .accent-dot {
+            color: var(--accent);
+        }
+
+        .hero-subtitle {
+            font-size: clamp(17px, 2vw, 20px);
+            color: var(--text-secondary);
+            max-width: 620px;
+            margin: 0 auto 48px;
+            line-height: 1.65;
+            font-weight: 300;
+            opacity: 0;
+            animation: fadeUp 0.8s ease forwards 1.0s;
+        }
+
+        .hero-actions {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            flex-wrap: wrap;
+            opacity: 0;
+            animation: fadeUp 0.8s ease forwards 1.2s;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ————— STATS BAR ————— */
+
+        .stats-bar {
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-secondary);
+            padding: 0 clamp(24px, 4vw, 64px);
+        }
+
+        .stats-inner {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .stat-item {
+            padding: 40px 24px;
+            text-align: center;
+            position: relative;
+        }
+
+        .stat-item:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            height: 40px;
+            width: 1px;
+            background: var(--border);
+        }
+
+        .stat-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: clamp(14px, 1.8vw, 18px);
+            font-weight: 500;
+            color: var(--text-primary);
+            letter-spacing: -0.02em;
+            margin-bottom: 6px;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: var(--text-tertiary);
+            font-weight: 400;
+        }
+
+        /* ————— SECTIONS ————— */
+
+        .section {
+            padding: clamp(80px, 12vw, 140px) clamp(24px, 6vw, 80px);
+        }
+
+        .section-inner {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .section-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            font-weight: 400;
+            color: var(--accent);
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-size: clamp(32px, 4.5vw, 48px);
+            font-weight: 700;
+            letter-spacing: -0.035em;
+            line-height: 1.1;
+            margin-bottom: 20px;
+        }
+
+        .section-desc {
+            font-size: clamp(16px, 1.8vw, 18px);
+            color: var(--text-secondary);
+            max-width: 560px;
+            line-height: 1.7;
+            font-weight: 300;
+        }
+
+        /* ————— PILLARS ————— */
+
+        .pillars {
+            background: var(--bg-secondary);
+        }
+
+        .pillars-header {
+            margin-bottom: 72px;
+        }
+
+        .pillar-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .pillar-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: clamp(32px, 4vw, 48px);
+            transition: all 0.35s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .pillar-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            opacity: 0;
+            transition: opacity 0.35s ease;
+        }
+
+        .pillar-card:hover {
+            border-color: var(--border-light);
+            background: var(--bg-surface-hover);
+            transform: translateY(-2px);
+        }
+
+        .pillar-card:hover::before {
+            opacity: 0.6;
+        }
+
+        .pillar-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: var(--accent-dim);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 24px;
+        }
+
+        .pillar-icon svg {
+            width: 22px;
+            height: 22px;
+            stroke: var(--accent);
+            fill: none;
+            stroke-width: 1.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .pillar-number {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--text-tertiary);
+            margin-bottom: 12px;
+            letter-spacing: 0.06em;
+        }
+
+        .pillar-title {
+            font-size: clamp(20px, 2.5vw, 24px);
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            margin-bottom: 16px;
+            line-height: 1.2;
+        }
+
+        .pillar-text {
+            font-size: 15px;
+            color: var(--text-secondary);
+            line-height: 1.75;
+            font-weight: 300;
+        }
+
+        .pillar-text strong {
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        .pillar-spec {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--text-tertiary);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .pillar-spec span {
+            color: var(--accent);
+        }
+
+        /* ————— HOW IT WORKS ————— */
+
+        .how-it-works-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2px;
+            margin-top: 72px;
+            background: var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .step-card {
+            background: var(--bg-surface);
+            padding: clamp(32px, 4vw, 48px);
+            position: relative;
+        }
+
+        .step-number {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 48px;
+            font-weight: 300;
+            color: var(--border-light);
+            line-height: 1;
+            margin-bottom: 24px;
+        }
+
+        .step-title {
+            font-size: 20px;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            margin-bottom: 12px;
+        }
+
+        .step-text {
+            font-size: 15px;
+            color: var(--text-secondary);
+            line-height: 1.7;
+            font-weight: 300;
+        }
+
+        .step-connector {
+            display: none;
+        }
+
+        /* ————— PRICING ————— */
+
+        .pricing {
+            background: var(--bg-secondary);
+        }
+
+        .pricing-header {
+            margin-bottom: 64px;
+        }
+
+        .pricing-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            max-width: 860px;
+        }
+
+        .pricing-card {
+            border-radius: 16px;
+            padding: clamp(32px, 4vw, 48px);
+            position: relative;
+        }
+
+        .pricing-card.free {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+        }
+
+        .pricing-card.paid {
+            background: var(--bg-surface);
+            border: 1px solid var(--accent);
+            box-shadow: 0 0 0 1px var(--accent), 0 8px 48px rgba(0, 212, 170, 0.08);
+        }
+
+        .pricing-badge {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+        }
+
+        .pricing-card.free .pricing-badge {
+            color: var(--text-tertiary);
+        }
+
+        .pricing-card.paid .pricing-badge {
+            color: var(--accent);
+        }
+
+        .pricing-title {
+            font-size: 24px;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            margin-bottom: 8px;
+        }
+
+        .pricing-desc {
+            font-size: 15px;
+            color: var(--text-secondary);
+            margin-bottom: 28px;
+            line-height: 1.65;
+            font-weight: 300;
+        }
+
+        .pricing-items {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .pricing-items li {
+            font-size: 14px;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            line-height: 1.5;
+        }
+
+        .pricing-items li::before {
+            content: '';
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--accent);
+            flex-shrink: 0;
+            margin-top: 7px;
+        }
+
+        .pricing-card.free .pricing-items li::before {
+            background: var(--text-tertiary);
+        }
+
+        /* ————— PRODUCT FAMILY ————— */
+
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2px;
+            margin-top: 64px;
+            background: var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .product-item {
+            background: var(--bg-surface);
+            padding: clamp(28px, 3.5vw, 40px);
+            transition: background 0.25s ease;
+        }
+
+        .product-item:hover {
+            background: var(--bg-surface-hover);
+        }
+
+        .product-name {
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            margin-bottom: 8px;
+        }
+
+        .product-name span {
+            color: var(--text-tertiary);
+            font-weight: 400;
+        }
+
+        .product-desc {
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            font-weight: 300;
+        }
+
+        .product-tag {
+            display: inline-block;
+            margin-top: 14px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            padding: 4px 10px;
+            border-radius: 4px;
+        }
+
+        .tag-free {
+            color: var(--text-tertiary);
+            background: rgba(74, 74, 98, 0.15);
+        }
+
+        .tag-paid {
+            color: var(--accent);
+            background: var(--accent-dim);
+        }
+
+        /* ————— FINAL CTA ————— */
+
+        .final-cta {
+            background: var(--bg-secondary);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .final-cta .section-inner {
+            position: relative;
+            z-index: 2;
+        }
+
+        .final-cta-bg {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse at center, var(--accent-glow) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .final-cta .section-title {
+            max-width: 600px;
+            margin: 0 auto 16px;
+        }
+
+        .final-cta .section-desc {
+            margin: 0 auto 48px;
+            max-width: 480px;
+            text-align: center;
+        }
+
+        /* ————— FOOTER ————— */
+
+        footer {
+            border-top: 1px solid var(--border);
+            padding: 48px clamp(24px, 4vw, 64px);
+        }
+
+        .footer-inner {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .footer-left {
+            font-size: 13px;
+            color: var(--text-tertiary);
+        }
+
+        .footer-links {
+            display: flex;
+            gap: 28px;
+        }
+
+        .footer-links a {
+            font-size: 13px;
+            color: var(--text-tertiary);
+            text-decoration: none;
+            transition: color 0.25s ease;
+        }
+
+        .footer-links a:hover {
+            color: var(--text-secondary);
+        }
+
+        /* ————— SCROLL REVEAL ————— */
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(24px);
+            transition: opacity 0.7s ease, transform 0.7s ease;
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* stagger children */
+        .reveal-stagger > .reveal {
+            transition-delay: calc(var(--i, 0) * 0.1s);
+        }
+
+        /* ————— RESPONSIVE ————— */
+
+        @media (max-width: 900px) {
+            .pillar-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .how-it-works-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .pricing-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .products-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-inner {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+
+            .stat-item:not(:last-child)::after {
+                display: none;
+            }
+
+            .stat-item {
+                padding: 24px;
+                border-bottom: 1px solid var(--border);
+            }
+
+            .stat-item:last-child {
+                border-bottom: none;
+            }
+
+            .nav-links a:not(.btn-primary) {
+                display: none;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .footer-inner {
+                flex-direction: column;
+                gap: 20px;
+                text-align: center;
+            }
+
+            .hero-actions {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ————— NAVIGATION ————— -->
+<nav>
+    <div class="nav-wordmark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83" opacity="0.4"/>
+            <circle cx="12" cy="12" r="8" stroke-dasharray="3 3" opacity="0.25"/>
+        </svg>
+        Roamcast
+    </div>
+    <div class="nav-links">
+        <a href="#pillars">Capabilities</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#" class="btn-primary">Download the Hub</a>
+    </div>
+</nav>
+
+<!-- ————— HERO ————— -->
+<section class="hero">
+    <div class="hero-bg">
+        <div class="hero-ring"></div>
+        <div class="hero-ring"></div>
+        <div class="hero-ring"></div>
+        <div class="hero-ring"></div>
+        <div class="hero-ring"></div>
+        <div class="hero-pulse"></div>
+    </div>
+    <div class="hero-content">
+        <p class="hero-label">Distributed Audio Infrastructure</p>
+        <h1 class="hero-title">Audio that follows<span class="accent-dot">.</span></h1>
+        <p class="hero-subtitle">The intelligent audio infrastructure layer that turns scattered microphones into a single, seamless voice network for any space.</p>
+        <div class="hero-actions">
+            <a href="#" class="btn-primary">
+                Download the Hub
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v8m0 0l-3-3m3 3l3-3M3 13h10"/></svg>
+            </a>
+            <a href="#pillars" class="btn-secondary">See how it works</a>
+        </div>
+    </div>
+</section>
+
+<!-- ————— STATS BAR ————— -->
+<div class="stats-bar">
+    <div class="stats-inner">
+        <div class="stat-item reveal">
+            <div class="stat-value">100ms</div>
+            <div class="stat-label">Evaluation cycle</div>
+        </div>
+        <div class="stat-item reveal">
+            <div class="stat-value">Zero</div>
+            <div class="stat-label">External dependencies</div>
+        </div>
+        <div class="stat-item reveal">
+            <div class="stat-value">Minutes</div>
+            <div class="stat-label">To first audio stream</div>
+        </div>
+    </div>
+</div>
+
+<!-- ————— VALUE PILLARS ————— -->
+<section class="section pillars" id="pillars">
+    <div class="section-inner">
+        <div class="pillars-header">
+            <p class="section-label reveal">Capabilities</p>
+            <h2 class="section-title reveal">Every mic, every room,<br>one clean stream.</h2>
+            <p class="section-desc reveal">Four pillars of engineering that replace months of custom development with a single executable.</p>
+        </div>
+        <div class="pillar-grid reveal-stagger">
+
+            <div class="pillar-card reveal" style="--i:0">
+                <div class="pillar-icon">
+                    <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 12h6M12 9v6"/></svg>
+                </div>
+                <div class="pillar-number">01</div>
+                <h3 class="pillar-title">Zero-Infrastructure Simplicity</h3>
+                <p class="pillar-text">Roamcast ships as a <strong>single executable</strong>. No Docker, no external databases, no MQTT broker, no configuration files. First boot launches a setup wizard. You are operational in minutes. The JAR bundles Nitrite DB, Moquette MQTT, Spring Boot, the React dashboard, and ESP32 firmware binaries. Everything runs in-process.</p>
+                <div class="pillar-spec">
+                    <span>Single process</span> &middot; Embedded DB &middot; Built-in MQTT &middot; Web dashboard included
+                </div>
+            </div>
+
+            <div class="pillar-card reveal" style="--i:1">
+                <div class="pillar-icon">
+                    <svg viewBox="0 0 24 24"><path d="M2 12h4l3-9 6 18 3-9h4"/></svg>
+                </div>
+                <div class="pillar-number">02</div>
+                <h3 class="pillar-title">Intelligent Audio Routing</h3>
+                <p class="pillar-text">Every active microphone is evaluated every <strong>100 milliseconds</strong>. The best source per room is selected using RMS analysis with hysteresis, and failover is automatic if a device drops. Voice agents receive a continuous, stable stream with no gaps or switching artefacts.</p>
+                <div class="pillar-spec">
+                    <span>100ms cycle</span> &middot; 1.5x hysteresis threshold &middot; Priority override &middot; Zero-gap handoff
+                </div>
+            </div>
+
+            <div class="pillar-card reveal" style="--i:2">
+                <div class="pillar-icon">
+                    <svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="3"/><circle cx="16" cy="12" r="3"/><path d="M11 12h2" stroke-dasharray="2 1"/><path d="M5 8c-2 2-2 6 0 8M19 8c2 2 2 6 0 8" opacity="0.4"/></svg>
+                </div>
+                <div class="pillar-number">03</div>
+                <h3 class="pillar-title">Spatial Continuity</h3>
+                <p class="pillar-text">When a person moves between rooms, the audio follows. Presence detection, CSI analytics, and spatial awareness ensure that the <strong>active microphone is always the right microphone</strong> — without manual intervention, re-pairing, or interruption.</p>
+                <div class="pillar-spec">
+                    <span>Presence sensors</span> &middot; BLE tracking &middot; CSI positioning &middot; Holdoff timers
+                </div>
+            </div>
+
+            <div class="pillar-card reveal" style="--i:3">
+                <div class="pillar-icon">
+                    <svg viewBox="0 0 24 24"><rect x="2" y="6" width="8" height="12" rx="2"/><rect x="14" y="6" width="8" height="12" rx="2"/><path d="M10 10h4M10 14h4" stroke-dasharray="2 1"/></svg>
+                </div>
+                <div class="pillar-number">04</div>
+                <h3 class="pillar-title">Platform Agnosticism</h3>
+                <p class="pillar-text">Roamcast works with any voice agent, any automation platform, and any NLU pipeline. Standard <strong>WebSocket and REST interfaces</strong> mean that if your platform can consume an audio stream, it can use Roamcast. No vendor lock-in.</p>
+                <div class="pillar-spec">
+                    <span>WebSocket bridges</span> &middot; REST API &middot; Swagger docs &middot; Home Assistant compatible
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- ————— HOW IT WORKS ————— -->
+<section class="section" id="how-it-works">
+    <div class="section-inner">
+        <p class="section-label reveal">How It Works</p>
+        <h2 class="section-title reveal">Three steps to unified audio.</h2>
+        <p class="section-desc reveal">No infrastructure to provision. No services to orchestrate. No configuration to write.</p>
+
+        <div class="how-it-works-grid reveal-stagger">
+            <div class="step-card reveal" style="--i:0">
+                <div class="step-number">01</div>
+                <h3 class="step-title">Deploy the Hub</h3>
+                <p class="step-text">Run a single executable. The setup wizard walks you through initial configuration. The web dashboard, MQTT broker, database, and API are all running in one process.</p>
+            </div>
+            <div class="step-card reveal" style="--i:1">
+                <div class="step-number">02</div>
+                <h3 class="step-title">Connect Your Nodes</h3>
+                <p class="step-text">Flash the free firmware to any ESP32 device and point it at the Hub. Devices are discovered automatically. Assign them to rooms from the dashboard.</p>
+            </div>
+            <div class="step-card reveal" style="--i:2">
+                <div class="step-number">03</div>
+                <h3 class="step-title">Audio Follows</h3>
+                <p class="step-text">Each room exposes one clean audio stream via WebSocket. The Hub handles source selection, failover, and room-to-room handoff. Your voice agent sees a single, stable feed.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ————— PRICING ————— -->
+<section class="section pricing" id="pricing">
+    <div class="section-inner">
+        <div class="pricing-header">
+            <p class="section-label reveal">Pricing</p>
+            <h2 class="section-title reveal">Running in minutes,<br>not months.</h2>
+            <p class="section-desc reveal">Building your own audio aggregation layer costs months of engineering. Roamcast replaces that entire effort.</p>
+        </div>
+
+        <div class="pricing-grid reveal-stagger">
+            <div class="pricing-card free reveal" style="--i:0">
+                <div class="pricing-badge">Open &amp; Free</div>
+                <h3 class="pricing-title">Device Layer</h3>
+                <p class="pricing-desc">The entry point. Free firmware and client software to get microphones into the ecosystem.</p>
+                <ul class="pricing-items">
+                    <li>ESP32 device firmware</li>
+                    <li>Windows virtual microphone client</li>
+                    <li>Community support</li>
+                    <li>Works with any ESP32 hardware</li>
+                </ul>
+            </div>
+            <div class="pricing-card paid reveal" style="--i:1">
+                <div class="pricing-badge">Roamcast Hub</div>
+                <h3 class="pricing-title">The Platform</h3>
+                <p class="pricing-desc">The intelligent network. Device management, audio aggregation, routing, dashboard, and API.</p>
+                <ul class="pricing-items">
+                    <li>Intelligent source selection per room</li>
+                    <li>Automatic failover with zero-gap handoff</li>
+                    <li>Room-to-room spatial continuity</li>
+                    <li>Web dashboard and REST API</li>
+                    <li>WebSocket audio bridges</li>
+                    <li>Priority support</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ————— PRODUCT FAMILY ————— -->
+<section class="section" id="products">
+    <div class="section-inner">
+        <p class="section-label reveal">Product Family</p>
+        <h2 class="section-title reveal">The Roamcast ecosystem.</h2>
+        <p class="section-desc reveal">A coherent set of components — from device firmware to platform API.</p>
+
+        <div class="products-grid reveal-stagger">
+            <div class="product-item reveal" style="--i:0">
+                <div class="product-name">Roamcast <span>Hub</span></div>
+                <p class="product-desc">The core server software. Device management, audio aggregation, intelligent routing, web dashboard, and REST API.</p>
+                <span class="product-tag tag-paid">Paid</span>
+            </div>
+            <div class="product-item reveal" style="--i:1">
+                <div class="product-name">Roamcast <span>Node</span></div>
+                <p class="product-desc">An individual ESP32 microphone device running Roamcast firmware. Your audio capture endpoints.</p>
+                <span class="product-tag tag-free">Free firmware</span>
+            </div>
+            <div class="product-item reveal" style="--i:2">
+                <div class="product-name">Roamcast <span>Dashboard</span></div>
+                <p class="product-desc">The built-in web management interface. Configure rooms, monitor devices, tune audio routing.</p>
+                <span class="product-tag tag-paid">Included with Hub</span>
+            </div>
+            <div class="product-item reveal" style="--i:3">
+                <div class="product-name">Roamcast <span>API</span></div>
+                <p class="product-desc">REST and WebSocket interfaces for third-party integrations. Swagger documented.</p>
+                <span class="product-tag tag-paid">Included with Hub</span>
+            </div>
+            <div class="product-item reveal" style="--i:4">
+                <div class="product-name">Roamcast <span>Virtual Mic</span></div>
+                <p class="product-desc">Windows virtual microphone client. Makes a Roamcast room stream appear as a local audio device.</p>
+                <span class="product-tag tag-free">Free</span>
+            </div>
+            <div class="product-item reveal" style="--i:5">
+                <div class="product-name">Roamcast <span>Firmware</span></div>
+                <p class="product-desc">ESP32 device firmware. Flash to any compatible board and connect to your Hub.</p>
+                <span class="product-tag tag-free">Free &amp; open</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ————— FINAL CTA ————— -->
+<section class="section final-cta">
+    <div class="final-cta-bg"></div>
+    <div class="section-inner">
+        <p class="section-label reveal">Get Started</p>
+        <h2 class="section-title reveal">From scattered mics<br>to unified network.</h2>
+        <p class="section-desc reveal">Deploy voice everywhere. One executable, one stream per room, automatic failover, and the audio follows the user between rooms.</p>
+        <div class="reveal" style="--i:2">
+            <a href="#" class="btn-primary" style="padding: 14px 36px; font-size: 16px;">
+                Download the Hub
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v8m0 0l-3-3m3 3l3-3M3 13h10"/></svg>
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- ————— FOOTER ————— -->
+<footer>
+    <div class="footer-inner">
+        <div class="footer-left">&copy; 2026 Roamcast. The invisible audio layer for smart spaces.</div>
+        <div class="footer-links">
+            <a href="#">Documentation</a>
+            <a href="#">API Reference</a>
+            <a href="#">GitHub</a>
+        </div>
+    </div>
+</footer>
+
+<script>
+    // Nav scroll state
+    const nav = document.querySelector('nav');
+    window.addEventListener('scroll', () => {
+        nav.classList.toggle('scrolled', window.scrollY > 20);
+    }, { passive: true });
+
+    // Scroll reveal
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('visible');
+                observer.unobserve(entry.target);
+            }
+        });
+    }, {
+        threshold: 0.1,
+        rootMargin: '0px 0px -40px 0px'
+    });
+
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>
